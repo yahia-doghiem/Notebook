@@ -3695,14 +3695,22 @@ function updateHistoryButtons() {
 }
 
 window.addEventListener('popstate', e => {
+  const restoreCurrentHistoryEntry = () => {
+    const cur = navHistory[navIndex] || { type: 'home' };
+    try {
+      history.pushState({ navIndex, ...cur }, '', `#${cur.type}${cur.pageId ? '-' + cur.pageId : ''}`);
+    } catch {}
+  };
   const openModal = document.querySelector('.modal-backdrop.open');
   if (openModal) {
     openModal.classList.remove('open');
+    restoreCurrentHistoryEntry();
     return;
   }
   const openPop = document.querySelector('.popover.open');
   if (openPop) {
     openPop.classList.remove('open');
+    restoreCurrentHistoryEntry();
     return;
   }
   const sidebar = document.getElementById('sidebar');
@@ -3710,6 +3718,7 @@ window.addEventListener('popstate', e => {
     sidebar.classList.remove('mobile-open');
     const bd = document.getElementById('sidebar-backdrop');
     if (bd) bd.classList.remove('visible');
+    restoreCurrentHistoryEntry();
     return;
   }
   if (e.state && typeof e.state.navIndex === 'number') {
@@ -5355,6 +5364,7 @@ function finishCanvasGesture() {
       const strokes = state.pages[currentPageId].strokes || [];
       for (const s of strokes) {
         if (s.tool === 'pixel-eraser') continue;
+        if (!s.id) s.id = uid('st');
         const pts = getStrokeHitSegments(s);
         if (pts.some(p => pointInPolygon(p.x, p.y, lassoPts))) {
           lassoSelectedIds.add(s.id);
@@ -6686,8 +6696,8 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 <script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js');
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 </script>
 </body>
